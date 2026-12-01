@@ -1,6 +1,6 @@
-# PyScene Agent Engine — P0 + P1 foundation (v0.2.0a1)
+# PyScene Agent Engine — P0 + P1 + experimental P2 (v0.3.0a1)
 
-> **Current implementation**: P0 engineering baseline and P1 SceneIR v2, stable node IDs, schema validation, migration, manifest and read-only metadata index are implemented. P2–P8 (transaction system, MCP, Godot adapter) remain design-only.
+> **Current implementation**: P0 engineering baseline and P1 SceneIR v2, stable node IDs, schema validation, migration, manifest and read-only metadata index are implemented. Experimental P2 ChangeSet transaction APIs are now available; MCP, headless playtest, and Godot adapter remain design-only.
 > 正式产品规划：[PRD.md](PRD.md) · [24 周实施路线图](ROADMAP.md) · [目标架构](docs/ARCHITECTURE_AGENT_NATIVE.md) · [Agent 工具协议](docs/AGENT_API.md) · [GameSpec/Agent Loop](docs/GAMESPEC_AND_AGENT_LOOP.md) · [测试与安全](docs/VERIFICATION.md) · [技术取舍](docs/DECISION_BRIEF.md)。
 
 **Pygame-ce runtime + Godot-inspired SceneTree, Node, Signal, scene data, Python behaviors and a tiny editor.**
@@ -41,7 +41,7 @@ python -m pyscene.cli migrate tests/fixtures/legacy_simple.json
 python -m pyscene.cli migrate path/to/legacy.scene.json --write
 ```
 
-See [P1 SceneIR contract](docs/P1_SCENEIR.md) and [P0 baseline audit](docs/BASELINE_AUDIT.md). `save_scene` emits `schema_version: 2` scenes. There is no transaction/rollback engine yet.
+See [P1 SceneIR contract](docs/P1_SCENEIR.md) and [P0 baseline audit](docs/BASELINE_AUDIT.md). `save_scene` emits `schema_version: 2` scenes. P2 offers an experimental single-scene transaction/rollback API; legacy editor saves do not yet use that API.
 
 ### Editor controls
 
@@ -74,7 +74,7 @@ pyscene/
 ├── scene.py             # SceneIR v2 JSON and v1 backwards compatibility
 ├── domain/              # versioned scene contract, stable IDs, property schema
 ├── migrations/          # data-only v1 to v2 migrator
-├── application/         # read-only ProjectIndex
+├── application/         # ProjectIndex, ChangeSet, SceneStore
 ├── cli.py               # schema, inspect, migrate CLI
 ├── render.py            # pygame-ce backend and asset cache
 └── editor.py            # minimal scene editor
@@ -100,3 +100,13 @@ pyscene/
 - This prototype has unit tests for the pure Python core. Graphical integration requires an environment with pygame-ce and a display or dummy SDL driver.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the technical PRD, implementation phases, invariants and acceptance criteria.
+
+## P2 experimental ChangeSet API
+
+The initial Agent-safe editing layer is available as Python APIs in
+`pyscene.domain.commands`, `pyscene.application.changesets` and
+`pyscene.application.scene_store`. It supports staged validated mutations,
+reviewable diffs, single-scene CAS commits, idempotent retries, recovery and
+revision-preserving rollback. **It is not yet exposed as MCP or integrated
+with the editor.** See [P2_CHANGESETS](docs/P2_CHANGESETS.md) for an end-to-end
+example, safety model and remaining verification gates.
