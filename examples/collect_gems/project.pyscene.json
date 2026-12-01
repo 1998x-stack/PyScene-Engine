@@ -1,0 +1,11 @@
+{
+  "manifest_version": 1,
+  "project_id": "project_ba7d0d6c842d49fdba4d572111ca0a28",
+  "name": "Collect Gems",
+  "engine_backend": "pyscene",
+  "scene_schema_version": 2,
+  "main_scene": "scene.json",
+  "asset_roots": [
+    "assets"
+  ]
+}

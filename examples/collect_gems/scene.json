@@ -1,0 +1,240 @@
+{
+  "schema_version": 2,
+  "scene_id": "scene_73ef5ff1c605558c9beca5265e5591eb",
+  "revision": 0,
+  "root": {
+    "node_id": "node_ae39bc6acddf53b1a58494d49cf0af96",
+    "type": "Node2D",
+    "name": "Game",
+    "properties": {
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "z_index": 0
+    },
+    "tags": [],
+    "script_ref": "game_manager",
+    "children": [
+      {
+        "node_id": "node_e3abe81cd87d5aecb886fa860b624957",
+        "type": "Label2D",
+        "name": "Title",
+        "properties": {
+          "x": 20,
+          "y": 15,
+          "visible": true,
+          "z_index": 0,
+          "text": "PyScene / Collect Gems",
+          "font_size": 28,
+          "color": [
+            130,
+            202,
+            255
+          ]
+        },
+        "tags": [],
+        "script_ref": null,
+        "children": []
+      },
+      {
+        "node_id": "node_581194bef76a54159ae997483a3dbef2",
+        "type": "Label2D",
+        "name": "ScoreLabel",
+        "properties": {
+          "x": 20,
+          "y": 52,
+          "visible": true,
+          "z_index": 0,
+          "text": "Gems: 0/5",
+          "font_size": 19,
+          "color": [
+            233,
+            235,
+            244
+          ]
+        },
+        "tags": [],
+        "script_ref": null,
+        "children": []
+      },
+      {
+        "node_id": "node_2f74515012c65b09af3762bb84c8bb11",
+        "type": "ColorRect2D",
+        "name": "Player",
+        "properties": {
+          "x": 380,
+          "y": 255,
+          "visible": true,
+          "z_index": 0,
+          "width": 36,
+          "height": 36,
+          "color": [
+            92,
+            180,
+            245
+          ]
+        },
+        "tags": [],
+        "script_ref": "player_controller",
+        "children": []
+      },
+      {
+        "node_id": "node_1c4f28d88bb35370b2a6eab53996bce6",
+        "type": "ColorRect2D",
+        "name": "Gem1",
+        "properties": {
+          "x": 116,
+          "y": 155,
+          "visible": true,
+          "z_index": 0,
+          "width": 20,
+          "height": 20,
+          "color": [
+            254,
+            200,
+            94
+          ]
+        },
+        "tags": [
+          "gems"
+        ],
+        "script_ref": "gem_float",
+        "children": []
+      },
+      {
+        "node_id": "node_2e31f902323a53368aa150767cfdfc77",
+        "type": "ColorRect2D",
+        "name": "Gem2",
+        "properties": {
+          "x": 600,
+          "y": 133,
+          "visible": true,
+          "z_index": 0,
+          "width": 20,
+          "height": 20,
+          "color": [
+            254,
+            200,
+            94
+          ]
+        },
+        "tags": [
+          "gems"
+        ],
+        "script_ref": "gem_float",
+        "children": []
+      },
+      {
+        "node_id": "node_f9ae6eb12f75566ebb1e8aac5a5c0d91",
+        "type": "ColorRect2D",
+        "name": "Gem3",
+        "properties": {
+          "x": 250,
+          "y": 385,
+          "visible": true,
+          "z_index": 0,
+          "width": 20,
+          "height": 20,
+          "color": [
+            254,
+            200,
+            94
+          ]
+        },
+        "tags": [
+          "gems"
+        ],
+        "script_ref": "gem_float",
+        "children": []
+      },
+      {
+        "node_id": "node_72a2d6cad8f151f0abf0ad7610a51951",
+        "type": "ColorRect2D",
+        "name": "Gem4",
+        "properties": {
+          "x": 690,
+          "y": 370,
+          "visible": true,
+          "z_index": 0,
+          "width": 20,
+          "height": 20,
+          "color": [
+            254,
+            200,
+            94
+          ]
+        },
+        "tags": [
+          "gems"
+        ],
+        "script_ref": "gem_float",
+        "children": []
+      },
+      {
+        "node_id": "node_58f3ecacd8a8566d836ce606a4341572",
+        "type": "ColorRect2D",
+        "name": "Gem5",
+        "properties": {
+          "x": 442,
+          "y": 190,
+          "visible": true,
+          "z_index": 0,
+          "width": 20,
+          "height": 20,
+          "color": [
+            254,
+            200,
+            94
+          ]
+        },
+        "tags": [
+          "gems"
+        ],
+        "script_ref": "gem_float",
+        "children": []
+      },
+      {
+        "node_id": "node_dcae6ba52e44546d94a68329a81033f6",
+        "type": "ColorRect2D",
+        "name": "DecorationTop",
+        "properties": {
+          "x": 0,
+          "y": 96,
+          "visible": true,
+          "z_index": -2,
+          "width": 800,
+          "height": 4,
+          "color": [
+            49,
+            61,
+            87
+          ]
+        },
+        "tags": [],
+        "script_ref": null,
+        "children": []
+      },
+      {
+        "node_id": "node_8dbd1ab6beea52d695049e5f5c759471",
+        "type": "Label2D",
+        "name": "HelpLabel",
+        "properties": {
+          "x": 22,
+          "y": 505,
+          "visible": true,
+          "z_index": 0,
+          "text": "F5 - Play/Stop  |  Edit: drag nodes, N add, Delete, Ctrl+S save",
+          "font_size": 15,
+          "color": [
+            115,
+            131,
+            155
+          ]
+        },
+        "tags": [],
+        "script_ref": null,
+        "children": []
+      }
+    ]
+  }
+}
