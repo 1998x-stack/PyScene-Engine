@@ -1,0 +1,25 @@
+{
+  "scenario_version": 1,
+  "ticks": 60,
+  "fps": 60,
+  "events": [
+    {"tick": 0, "action": "press", "key": "right"}
+  ],
+  "assertions": [
+    {
+      "tick": 59, "kind": "node_property",
+      "subject": "node_2f74515012c65b09af3762bb84c8bb11",
+      "field": "properties.x", "operator": "approx", "expected": 600,
+      "tolerance": 0.001
+    },
+    {
+      "tick": 59, "kind": "group_count", "subject": "gems",
+      "field": null, "operator": "eq", "expected": 5, "tolerance": 0
+    },
+    {
+      "tick": 59, "kind": "node_exists",
+      "subject": "node_2f74515012c65b09af3762bb84c8bb11",
+      "field": null, "operator": "eq", "expected": true, "tolerance": 0
+    }
+  ]
+}
