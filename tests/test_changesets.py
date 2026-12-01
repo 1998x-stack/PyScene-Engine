@@ -274,3 +274,45 @@ def test_generated_command_sequences_preserve_scene_integrity(seed):
     for node, _ in staged.walk():
         if node['node_id'] in expected_names:
             assert node['name'] == expected_names[node['node_id']]
+
+
+def test_process_kill_after_scene_replace_is_recoverable(tmp_path):
+    """Real child process exit releases SQLite lock and finalizes journal."""
+    import subprocess
+    import sys
+    import textwrap
+
+    store = create_store(tmp_path)
+    child = textwrap.dedent('''
+        import os
+        import sys
+        from pyscene.application.scene_store import SceneStore
+        import pyscene.application.scene_store as persistence
+        from pyscene.application.changesets import ChangeSet
+
+        store = SceneStore(sys.argv[1], authorize=lambda actor, action: True)
+        base = store.load()
+        change = ChangeSet(base, 'crash-agent')
+        change.apply([{'op': 'node.rename', 'target': {'node_id': base.root['node_id']},
+                       'args': {'new_name': 'RecoveredFromCrash'}}])
+        original = persistence._atomic_write
+        def interrupted(path, payload):
+            original(path, payload)
+            if path == store.path:
+                os._exit(37)
+        persistence._atomic_write = interrupted
+        store.commit(change, 'kill-test-1')
+    ''')
+    result = subprocess.run([sys.executable, '-c', child, str(store.manifest_path)],
+                            cwd=ROOT, timeout=15, capture_output=True, text=True, check=False)
+    assert result.returncode == 37, result.stderr
+    assert store.journal_path.exists()
+    # A crashed process must not strand the lock: recovery is a separate process
+    # from the writer and should reconcile the audit exactly once.
+    store = SceneStore(store.manifest_path, authorize=lambda actor, action: True)
+    store.recover()
+    assert store.load().root['name'] == 'RecoveredFromCrash'
+    assert store.load().revision == 1
+    assert len(store.audit_path.read_text().splitlines()) == 1
+    store.recover()
+    assert len(store.audit_path.read_text().splitlines()) == 1

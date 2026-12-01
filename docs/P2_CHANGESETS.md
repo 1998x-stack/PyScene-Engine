@@ -69,11 +69,11 @@ python -m pytest -q
 python -m compileall -q pyscene examples
 ```
 
-`tests/test_changesets.py` covers all-or-nothing batches, explicit unsupported operations, validation, 100 generated edit sequences, CAS, idempotency, disk tampering, rollback, failed permission checks, journal recovery and lock contention. Existing P0/P1 tests continue unchanged.
+`tests/test_changesets.py` covers all-or-nothing batches, explicit unsupported operations, validation, 100 generated edit sequences, CAS, idempotency, disk tampering, rollback, failed permission checks, journal recovery and lock contention and a real child-process kill after scene replacement. Existing P0/P1 tests continue unchanged.
 
 ### Gate G2 status
 
 - Domain API, transaction protocol and basic fault injection: **implemented, local unit-tested**.
 - CI on Windows/macOS/Linux: **requires GitHub Actions confirmation on P2 PR**.
-- Real process-kill crash injection, disk-full, concurrent multi-process race and desktop editor integration: **NOT RUN / future hardening**.
+- Child-process kill immediately after scene replacement: **PASS locally**. Disk-full injection, concurrent multi-process racing writers and desktop editor integration: **NOT RUN / future hardening**.
 - Accordingly, **G2 is not yet fully passed**; do not claim production-ready transactions.
