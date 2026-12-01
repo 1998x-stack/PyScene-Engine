@@ -1,11 +1,11 @@
-# PyScene Engine MVP v0.1
+# PyScene Agent Engine — P0 + P1 + experimental P2 (v0.3.0a1)
 
-> **Agent-native 下一阶段设计（2026-12-01）**：当前可执行代码仍为 **v0.1 MVP**；下列 v0.2–v0.8 是规划文档，**尚未实现**。
+> **Current implementation**: P0 engineering baseline and P1 SceneIR v2, stable node IDs, schema validation, migration, manifest and read-only metadata index are implemented. Experimental P2 ChangeSet transaction APIs are now available; MCP, headless playtest, and Godot adapter remain design-only.
 > 正式产品规划：[PRD.md](PRD.md) · [24 周实施路线图](ROADMAP.md) · [目标架构](docs/ARCHITECTURE_AGENT_NATIVE.md) · [Agent 工具协议](docs/AGENT_API.md) · [GameSpec/Agent Loop](docs/GAMESPEC_AND_AGENT_LOOP.md) · [测试与安全](docs/VERIFICATION.md) · [技术取舍](docs/DECISION_BRIEF.md)。
 
 **Pygame-ce runtime + Godot-inspired SceneTree, Node, Signal, scene data, Python behaviors and a tiny editor.**
 
-> This is a teaching/prototyping engine, **not** a production replacement for Godot.
+> This remains an experimental 2D engine; it is **not** a production replacement for Godot.
 
 ## Requirements
 
@@ -28,6 +28,21 @@ pip install -e '.[dev]'
 python -m pytest -q
 ```
 
+### Agent-oriented, data-only developer tools (P1)
+
+```bash
+# Built-in node type contract
+python -m pyscene.cli schema ColorRect2D
+# Read-only scene query without importing project scripts
+python -m pyscene.cli inspect examples/collect_gems/project.pyscene.json --tag gems --limit 2
+# Plan v1 -> v2 migration without modifying the original
+python -m pyscene.cli migrate tests/fixtures/legacy_simple.json
+# Convert an old scene with a .v1.bak backup
+python -m pyscene.cli migrate path/to/legacy.scene.json --write
+```
+
+See [P1 SceneIR contract](docs/P1_SCENEIR.md) and [P0 baseline audit](docs/BASELINE_AUDIT.md). `save_scene` emits `schema_version: 2` scenes. P2 offers an experimental single-scene transaction/rollback API; legacy editor saves do not yet use that API.
+
 ### Editor controls
 
 - **F5**: save and play, or stop and reload the saved scene
@@ -43,6 +58,7 @@ python -m pytest -q
 
 ```
 examples/collect_gems/
+├── project.pyscene.json # manifest
 ├── __main__.py          # launcher
 ├── scripts.py           # registered Behavior implementations
 └── scene.json           # data-only scene (no executable code)
@@ -55,7 +71,11 @@ pyscene/
 ├── signal.py            # event callbacks
 ├── input.py             # action binding
 ├── physics.py           # AABB overlap query only
-├── scene.py             # versioned JSON serialization
+├── scene.py             # SceneIR v2 JSON and v1 backwards compatibility
+├── domain/              # versioned scene contract, stable IDs, property schema
+├── migrations/          # data-only v1 to v2 migrator
+├── application/         # ProjectIndex, ChangeSet, SceneStore
+├── cli.py               # schema, inspect, migrate CLI
 ├── render.py            # pygame-ce backend and asset cache
 └── editor.py            # minimal scene editor
 ```
