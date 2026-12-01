@@ -1,6 +1,6 @@
-# PyScene Agent Engine — experimental P4 Alpha (v0.5.0a1)
+# PyScene Agent Engine — experimental P4 Beta slice 1 (v0.6.0a1)
 
-> **Current implementation:** P0 baseline, P1 SceneIR v2, P2 experimental ChangeSets/transactions, P3 experimental headless Playtest/replay, and the P4 Alpha read/preview-only Agent Gateway are implemented. Sandboxed execution, trusted approvals, and Godot integration remain roadmap items.
+> **Current implementation:** P0 baseline, P1 SceneIR v2, P2 experimental ChangeSets/transactions, P3 experimental headless Playtest/replay, and the P4 Alpha read/preview-only Agent Gateway are implemented. P4 Beta adds host-only trusted review and Trace v2 provenance; sandboxed execution, MCP-to-operator durable approval and Godot integration remain roadmap items.
 
 ## Requirements
 
@@ -132,3 +132,21 @@ python -m pyscene.agent.mcp_server \
 The MCP server is stdio-only; the trusted operator selects the manifest.
 **The MCP wire protocol does not sandbox the process.** Read the detailed
 [P4 Alpha gateway contract](docs/P4_AGENT_GATEWAY.md) before integration.
+
+## P4 Beta slice 1: trusted approval + trace provenance
+
+`pyscene.operator.TrustedApprovalService` lets a **trusted host** ask a human to
+review an exact ChangeSet Diff hash and then commit through the SceneStore CAS
+writer. This service is **not** registered as an MCP tool; there is no `--yes`
+flag or agent-supplied authorization token. A separate operator-only CLI can
+review a JSON command file using a real interactive terminal:
+
+```bash
+python -m pyscene.operator.cli --manifest path/to/project.pyscene.json \
+  --commands-file path/to/commands.json --reviewer local-operator
+```
+
+P3 trace format v2 now pins Python/runtime identifiers plus observable engine,
+registered Behavior source and referenced asset digests. Prior trace v1 files
+are not replayable under v2. Neither subprocess execution nor MCP stdio is a
+secure sandbox for untrusted Python. See [P4 Beta review and gates](docs/P4_BETA_TRUSTED_REVIEW.md).

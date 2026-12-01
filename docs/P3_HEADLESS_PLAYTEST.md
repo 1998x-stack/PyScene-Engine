@@ -72,13 +72,14 @@ Scenario is JSON with **exactly** five fields:
 - Work budget = `ticks × initial node count <= 1,000,000`, and scenario files are capped at 1 MiB.
 - Behavior module loading is deliberately outside the scenario file. The `--module` option is for **trusted operators only**, as importing Python executes code.
 
-## Trace contract, v1
+## Trace contract, v2 (P4 Beta provenance update)
 
 ```json
 {
-  "trace_version": 1,
+  "trace_version": 2,
   "scene_digest": "sha256-hex-of-canonical-initial-scene",
   "scenario_digest": "sha256-hex-of-canonical-scenario",
+  "provenance": {"engine_version": "...", "engine_source_digest": "...", "python": "...", "python_impl": "...", "platform": "...", "machine": "...", "scripts": {}, "assets": {}},
   "ticks": 60,
   "fps": 60,
   "frames": [{"tick": 0, "digest": "sha256-hex-of-scene-after-tick"}],
@@ -88,7 +89,7 @@ Scenario is JSON with **exactly** five fields:
 
 (The example above abbreviates the `frames` array; actual saved traces include every tick.) Replay validates initial scene and scenario fingerprints, trace version/length and per-tick digests, and emits a divergence error with the earliest different tick. Trace output is written via temporary file + fsync + atomic replacement.
 
-The serialized digest covers node identity, hierarchy, type, name, tags, script reference and schema-backed properties. **It does not include arbitrary private Behavior state, nondeterministic external I/O or raw GPU pixels.** Engine version, Python runtime and gameplay scripts are not currently pinned into the trace. Consequently, this is *same-environment observable-scene replay*, not a guarantee of cross-platform bit-for-bit determinism or deterministic arbitrary Python code.
+The serialized digest covers node identity, hierarchy, type, name, tags, script reference and schema-backed properties. **It does not include arbitrary private Behavior state, nondeterministic external I/O or raw GPU pixels.** Trace v2 pins engine version and source subset, Python/runtime/platform, referenced registered Behavior source modules, and starting-scene texture assets. It does not pin transitive dependencies, dynamically loaded assets, hidden Behavior state, external I/O or clocks. Consequently, this is *same-environment observable-scene replay*, not a guarantee of cross-platform bit-for-bit determinism or deterministic arbitrary Python code.
 
 ## Architecture boundaries
 
@@ -124,3 +125,6 @@ The optional PNG uses the existing PygameRenderer, is non-authoritative and requ
 3. Stable observation hooks for selected Behavior state, deterministic RNG/clock injection.
 4. Golden screenshot baselines and image comparison tolerances.
 5. P2 hardening: integrate editor saves with the transaction path and add disk-full/multi-process fault tests.
+
+
+For Trace v2 details, see [P4 Beta review/provenance contract](P4_BETA_TRUSTED_REVIEW.md). Legacy v1 trace replay is intentionally rejected.

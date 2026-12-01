@@ -17,8 +17,9 @@ from ..input import InputMap
 from ..scene import load_scene_ir, materialize, to_dict
 from ..tree import SceneTree
 from .scenario import Assertion, PlaytestScenario
+from .provenance import build_provenance
 
-TRACE_VERSION = 1
+TRACE_VERSION = 2
 MAX_NODE_TICKS = 1_000_000
 
 
@@ -87,9 +88,9 @@ def _evaluate(tree: SceneTree, assertion: Assertion) -> dict[str, Any]:
 
 
 def _check_reference(reference: Any, expected_scene: str, expected_scenario: str,
-                     ticks: int, fps: int) -> list[dict[str, Any]]:
+                     expected_provenance: dict[str, Any], ticks: int, fps: int) -> list[dict[str, Any]]:
     if not isinstance(reference, dict) or set(reference) != {
-        "trace_version", "scene_digest", "scenario_digest", "ticks", "fps", "frames", "final_digest"
+        "trace_version", "scene_digest", "scenario_digest", "provenance", "ticks", "fps", "frames", "final_digest"
     }:
         raise ReplayMismatch("Invalid trace fields")
     if type(reference["trace_version"]) is not int or reference["trace_version"] != TRACE_VERSION:
@@ -98,6 +99,8 @@ def _check_reference(reference: Any, expected_scene: str, expected_scenario: str
         raise ReplayMismatch("Scene fingerprint changed since reference trace")
     if reference["scenario_digest"] != expected_scenario:
         raise ReplayMismatch("Scenario fingerprint changed since reference trace")
+    if reference["provenance"] != expected_provenance:
+        raise ReplayMismatch("Runtime, Behavior or asset provenance changed since reference trace")
     if type(reference["ticks"]) is not int or reference["ticks"] != ticks or type(reference["fps"]) is not int or reference["fps"] != fps:
         raise ReplayMismatch("Trace timing contract changed")
     frames = reference["frames"]
@@ -131,8 +134,9 @@ def run_scenario(manifest_path: str | Path, scenario: PlaytestScenario,
         raise ValueError("Playtest work budget exceeded (ticks * nodes)")
     scene_digest = _digest(scene.to_dict())
     scenario_digest = _digest(scenario.to_dict())
+    provenance = build_provenance(scene, manifest_file.parent)
     expected_frames = (_check_reference(reference_trace, scene_digest, scenario_digest,
-                                        scenario.ticks, scenario.fps)
+                                        provenance, scenario.ticks, scenario.fps)
                        if reference_trace is not None else None)
     # Materialization invokes only already registered trusted Behavior implementations.
     input_map = InputMap()
@@ -171,7 +175,8 @@ def run_scenario(manifest_path: str | Path, scenario: PlaytestScenario,
         capture_png(tree, project_dir=manifest_file.parent, destination=capture_path,
                     width=capture_width, height=capture_height)
     trace = {"trace_version": TRACE_VERSION, "scene_digest": scene_digest,
-             "scenario_digest": scenario_digest, "ticks": scenario.ticks, "fps": scenario.fps,
+             "scenario_digest": scenario_digest, "provenance": provenance,
+             "ticks": scenario.ticks, "fps": scenario.fps,
              "frames": frames, "final_digest": frames[-1]["digest"]}
     return RunResult(passed=all(x["passed"] for x in results),
                      trace=trace, assertions=tuple(results), final_scene=to_dict(tree.root))
