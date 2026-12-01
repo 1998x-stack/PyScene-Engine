@@ -1,6 +1,6 @@
-# PyScene Agent Engine — P0 + P1 + experimental P2 (v0.3.0a1)
+# PyScene Agent Engine — P0 + P1 + experimental P2/P3 (v0.4.0a1)
 
-> **Current implementation**: P0 engineering baseline and P1 SceneIR v2, stable node IDs, schema validation, migration, manifest and read-only metadata index are implemented. Experimental P2 ChangeSet transaction APIs are now available; MCP, headless playtest, and Godot adapter remain design-only.
+> **Current implementation**: P0 engineering baseline and P1 SceneIR v2, stable node IDs, schema validation, migration, manifest and read-only metadata index are implemented. Experimental P2 transactions and the first P3 headless playtest APIs are available; MCP and Godot adapter remain design-only.
 > 正式产品规划：[PRD.md](PRD.md) · [24 周实施路线图](ROADMAP.md) · [目标架构](docs/ARCHITECTURE_AGENT_NATIVE.md) · [Agent 工具协议](docs/AGENT_API.md) · [GameSpec/Agent Loop](docs/GAMESPEC_AND_AGENT_LOOP.md) · [测试与安全](docs/VERIFICATION.md) · [技术取舍](docs/DECISION_BRIEF.md)。
 
 **Pygame-ce runtime + Godot-inspired SceneTree, Node, Signal, scene data, Python behaviors and a tiny editor.**
@@ -110,3 +110,14 @@ reviewable diffs, single-scene CAS commits, idempotent retries, recovery and
 revision-preserving rollback. **It is not yet exposed as MCP or integrated
 with the editor.** See [P2_CHANGESETS](docs/P2_CHANGESETS.md) for an end-to-end
 example, safety model and remaining verification gates.
+
+## P3 experimental headless Playtest
+
+Fixed-tick input scenarios, declarative assertions, state SHA-256 traces, first-divergence replay, and optional offscreen PNG capture are available via the local Python API and CLI.
+
+```bash
+python -m pyscene.playtest.cli run examples/collect_gems/project.pyscene.json examples/collect_gems/playtest.json --module examples.collect_gems.scripts --trace /tmp/gems.trace.json
+python -m pyscene.playtest.cli replay examples/collect_gems/project.pyscene.json examples/collect_gems/playtest.json --module examples.collect_gems.scripts --trace /tmp/gems.trace.json
+```
+
+`--module` explicitly imports **trusted Python**, and must never be exposed as an untrusted Agent/MCP parameter. The runner does not sandbox game scripts or guarantee cross-platform deterministic floats. See [P3 contract](docs/P3_HEADLESS_PLAYTEST.md).
