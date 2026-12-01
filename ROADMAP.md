@@ -94,6 +94,8 @@ flowchart LR
 
 ### P4｜W11-13｜Agent Gateway/MCP 与首次完整闭环
 
+**Implementation status (2026-12-01):** P4 Alpha read/preview MCP merged; P4 Beta slice 1 adds host-only exact-diff approval, Trace v2 provenance and selected P2 crash/disk-race tests. Full G4 remains **NOT PASSED** pending isolated untrusted-script execution, durable approvals, editor write-path unification and 30 golden Agent benchmarks. See [P4_BETA_TRUSTED_REVIEW](docs/P4_BETA_TRUSTED_REVIEW.md).
+
 | 任务 ID | 任务 | Owner | 明确产物 | 验收 |
 |---|---|---|---|---|
 | P4-01 | Domain Service 与 CLI adapter | A | 无模型依赖的 `pyscene` CLI | 同一命令语义在 CLI 和 MCP 一致 |

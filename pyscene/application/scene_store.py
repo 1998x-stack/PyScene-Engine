@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from pathlib import Path
 import tempfile
@@ -137,7 +138,21 @@ class SceneStore:
             current_hash = _hash(load_scene_ir(self.path).to_dict())
             if current_hash == after_hash:
                 self._append_audit_once(record)
-            elif current_hash != before_hash:
+            elif current_hash == before_hash:
+                # The scene replacement never became visible. Remove the
+                # abandoned before-image so the same staged ChangeSet can
+                # be safely retried after ENOSPC/process failure. Never
+                # interpret an untrusted journal value as a filesystem path.
+                change_id = record.get('change_id') if isinstance(record, dict) else None
+                if isinstance(change_id, str) and re.fullmatch(r'change_[0-9a-f]{32}', change_id):
+                    history = self.history_dir / (change_id + '.json')
+                    if history.exists():
+                        saved = SceneIR.parse(json.loads(history.read_text('utf-8')))
+                        if _hash(saved.to_dict()) != before_hash:
+                            raise StoreError('RECOVERY_REQUIRED', 'Aborted history checksum mismatch')
+                        history.unlink()
+                        _fsync_dir(history.parent)
+            else:
                 raise StoreError('RECOVERY_REQUIRED', 'Journal hash does not match scene')
             self.journal_path.unlink()
             _fsync_dir(self.journal_path.parent)
@@ -167,13 +182,35 @@ class SceneStore:
         self.journal_path.unlink()
         _fsync_dir(self.journal_path.parent)
 
-    def commit(self, change: ChangeSet, idempotency_key: str) -> CommitResult:
+    def commit(self, change: ChangeSet, idempotency_key: str,
+               *, approval_receipt: dict | None = None) -> CommitResult:
         self._require_permission(change.actor, 'scene:commit')
         if not isinstance(idempotency_key, str) or not 1 <= len(idempotency_key) <= 128:
             raise StoreError('INVALID_ARGUMENT', 'idempotency_key must be 1..128 characters')
         staged = change.validate()
         if not change.diff():
             raise StoreError('INVALID_ARGUMENT', 'No-op ChangeSet cannot commit')
+        # An approval receipt is optional for existing trusted direct callers.
+        # When provided by the host review bridge, bind it to the exact
+        # base/commands/diff before it can enter the durable audit ledger.
+        if approval_receipt is not None:
+            if (not isinstance(approval_receipt, dict)
+                    or set(approval_receipt) != {'reviewer', 'proposal_id', 'diff_digest'}
+                    or approval_receipt.get('reviewer') != change.actor
+                    or not isinstance(approval_receipt.get('proposal_id'), str)
+                    or not approval_receipt['proposal_id'].startswith('proposal_')):
+                raise StoreError('INVALID_APPROVAL', 'Malformed trusted approval receipt')
+            def canonical_digest(doc: dict) -> str:
+                return hashlib.sha256(json.dumps(
+                    doc, sort_keys=True, ensure_ascii=False, separators=(',', ':'),
+                    allow_nan=False).encode('utf-8')).hexdigest()
+            expected = canonical_digest({
+                'scene_digest': canonical_digest(change.base.to_dict()),
+                'commands': change.commands,
+                'diff': change.diff(),
+            })
+            if approval_receipt.get('diff_digest') != expected:
+                raise StoreError('INVALID_APPROVAL', 'Approval digest does not match ChangeSet')
         fingerprint = _hash({'scene_id': change.base.scene_id,
                              'base_revision': change.base.revision,
                              'commands': change.commands})
@@ -197,6 +234,8 @@ class SceneStore:
                       'fingerprint': fingerprint, 'old_revision': current.revision,
                       'new_revision': next_scene.revision, 'before_hash': _hash(current.to_dict()),
                       'after_hash': _hash(next_doc), 'diff': change.diff()}
+            if approval_receipt is not None:
+                record['approval'] = dict(approval_receipt)
             self._persist(current, next_scene, record)
             return CommitResult(change.change_id, next_scene.revision)
 
