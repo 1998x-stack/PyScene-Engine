@@ -1,11 +1,6 @@
-# PyScene Agent Engine — P0 + P1 + experimental P2/P3 (v0.4.0a1)
+# PyScene Agent Engine — experimental P4 Alpha (v0.5.0a1)
 
-> **Current implementation**: P0 engineering baseline and P1 SceneIR v2, stable node IDs, schema validation, migration, manifest and read-only metadata index are implemented. Experimental P2 transactions and the first P3 headless playtest APIs are available; MCP and Godot adapter remain design-only.
-> 正式产品规划：[PRD.md](PRD.md) · [24 周实施路线图](ROADMAP.md) · [目标架构](docs/ARCHITECTURE_AGENT_NATIVE.md) · [Agent 工具协议](docs/AGENT_API.md) · [GameSpec/Agent Loop](docs/GAMESPEC_AND_AGENT_LOOP.md) · [测试与安全](docs/VERIFICATION.md) · [技术取舍](docs/DECISION_BRIEF.md)。
-
-**Pygame-ce runtime + Godot-inspired SceneTree, Node, Signal, scene data, Python behaviors and a tiny editor.**
-
-> This remains an experimental 2D engine; it is **not** a production replacement for Godot.
+> **Current implementation:** P0 baseline, P1 SceneIR v2, P2 experimental ChangeSets/transactions, P3 experimental headless Playtest/replay, and the P4 Alpha read/preview-only Agent Gateway are implemented. Sandboxed execution, trusted approvals, and Godot integration remain roadmap items.
 
 ## Requirements
 
@@ -31,17 +26,12 @@ python -m pytest -q
 ### Agent-oriented, data-only developer tools (P1)
 
 ```bash
-# Built-in node type contract
 python -m pyscene.cli schema ColorRect2D
-# Read-only scene query without importing project scripts
 python -m pyscene.cli inspect examples/collect_gems/project.pyscene.json --tag gems --limit 2
-# Plan v1 -> v2 migration without modifying the original
 python -m pyscene.cli migrate tests/fixtures/legacy_simple.json
-# Convert an old scene with a .v1.bak backup
-python -m pyscene.cli migrate path/to/legacy.scene.json --write
 ```
 
-See [P1 SceneIR contract](docs/P1_SCENEIR.md) and [P0 baseline audit](docs/BASELINE_AUDIT.md). `save_scene` emits `schema_version: 2` scenes. P2 offers an experimental single-scene transaction/rollback API; legacy editor saves do not yet use that API.
+See [P1 SceneIR contract](docs/P1_SCENEIR.md). Writes through the P2 transaction API are experimental; the legacy editor does not yet use it.
 
 ### Editor controls
 
@@ -58,7 +48,7 @@ See [P1 SceneIR contract](docs/P1_SCENEIR.md) and [P0 baseline audit](docs/BASEL
 
 ```
 examples/collect_gems/
-├── project.pyscene.json # manifest
+├── project.pyscene.json
 ├── __main__.py          # launcher
 ├── scripts.py           # registered Behavior implementations
 └── scene.json           # data-only scene (no executable code)
@@ -71,10 +61,12 @@ pyscene/
 ├── signal.py            # event callbacks
 ├── input.py             # action binding
 ├── physics.py           # AABB overlap query only
-├── scene.py             # SceneIR v2 JSON and v1 backwards compatibility
-├── domain/              # versioned scene contract, stable IDs, property schema
-├── migrations/          # data-only v1 to v2 migrator
+├── scene.py             # v2 SceneIR / legacy v1 migration
+├── domain/              # stable IDs, strict schemas, bounded commands
+├── migrations/          # v1 -> v2 pure-data migrator
 ├── application/         # ProjectIndex, ChangeSet, SceneStore
+├── playtest/            # fixed-step runner, assertion and trace API
+├── agent/               # pinned read/preview gateway + optional MCP v2
 ├── cli.py               # schema, inspect, migrate CLI
 ├── render.py            # pygame-ce backend and asset cache
 └── editor.py            # minimal scene editor
@@ -107,17 +99,36 @@ The initial Agent-safe editing layer is available as Python APIs in
 `pyscene.domain.commands`, `pyscene.application.changesets` and
 `pyscene.application.scene_store`. It supports staged validated mutations,
 reviewable diffs, single-scene CAS commits, idempotent retries, recovery and
-revision-preserving rollback. **It is not yet exposed as MCP or integrated
+revision-preserving rollback. **Transaction commits are not exposed as MCP tools or integrated
 with the editor.** See [P2_CHANGESETS](docs/P2_CHANGESETS.md) for an end-to-end
 example, safety model and remaining verification gates.
 
+
 ## P3 experimental headless Playtest
 
-Fixed-tick input scenarios, declarative assertions, state SHA-256 traces, first-divergence replay, and optional offscreen PNG capture are available via the local Python API and CLI.
+Fixed-tick input scenario runner, declarative assertions, state traces, first-difference replay and optional PNG are available via local API and CLI.
 
 ```bash
 python -m pyscene.playtest.cli run examples/collect_gems/project.pyscene.json examples/collect_gems/playtest.json --module examples.collect_gems.scripts --trace /tmp/gems.trace.json
 python -m pyscene.playtest.cli replay examples/collect_gems/project.pyscene.json examples/collect_gems/playtest.json --module examples.collect_gems.scripts --trace /tmp/gems.trace.json
 ```
 
-`--module` explicitly imports **trusted Python**, and must never be exposed as an untrusted Agent/MCP parameter. The runner does not sandbox game scripts or guarantee cross-platform deterministic floats. See [P3 contract](docs/P3_HEADLESS_PLAYTEST.md).
+`--module` executes trusted Python; do not expose it to untrusted Agent requests. See [P3 documentation](docs/P3_HEADLESS_PLAYTEST.md).
+
+
+## P4 Alpha: Agent Gateway + MCP preview tools
+
+Agent tools can inspect project nodes and schemas and generate/validate
+**in-memory** ChangeSet diffs; they cannot execute Behaviors, run shell
+commands, choose arbitrary files or commit scene changes.
+
+```bash
+# Python 3.11+ for optional MCP SDK v2
+python -m pip install -e '.[dev,agent]'
+python -m pyscene.agent.mcp_server \
+  --manifest examples/collect_gems/project.pyscene.json
+```
+
+The MCP server is stdio-only; the trusted operator selects the manifest.
+**The MCP wire protocol does not sandbox the process.** Read the detailed
+[P4 Alpha gateway contract](docs/P4_AGENT_GATEWAY.md) before integration.
