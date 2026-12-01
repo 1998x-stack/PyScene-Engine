@@ -316,3 +316,27 @@ def test_process_kill_after_scene_replace_is_recoverable(tmp_path):
     assert len(store.audit_path.read_text().splitlines()) == 1
     store.recover()
     assert len(store.audit_path.read_text().splitlines()) == 1
+
+
+def test_direct_staged_mutation_cannot_bypass_command_whitelist(tmp_path):
+    store = create_store(tmp_path)
+    base = store.load()
+    change = ChangeSet(base, 'agent')
+    change.apply([command('node.rename', base.root['node_id'], {'new_name': 'New'})])
+    # This field is intentionally NOT writable through the P2 command API.
+    change.staged.root['script_ref'] = 'arbitrary_import_name'
+    with pytest.raises(CommandError) as exc:
+        store.commit(change, 'malicious-mutation')
+    assert exc.value.code == 'PRECONDITION_FAILED'
+    assert store.load() == base
+    assert not store.audit_path.exists()
+
+
+def test_command_log_mutation_invalidates_staged_changeset():
+    base = example()
+    change = ChangeSet(base, 'agent')
+    change.apply([command('node.rename', base.root['node_id'], {'new_name': 'New'})])
+    change.commands[0]['args']['new_name'] = 'Tampered'
+    with pytest.raises(CommandError) as exc:
+        change.validate()
+    assert exc.value.code == 'PRECONDITION_FAILED'

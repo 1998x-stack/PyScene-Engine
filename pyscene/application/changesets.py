@@ -61,7 +61,15 @@ class ChangeSet:
     def validate(self) -> SceneIR:
         if not self.commands:
             raise CommandError('INVALID_ARGUMENT', 'Empty ChangeSet cannot commit')
-        return SceneIR.parse(self.staged.to_dict())
+        # A Python caller may mutate staged.root or the public commands list.
+        # Replaying the complete whitelist is required at the persistence gate;
+        # a merely schema-valid SceneIR is not evidence of authorized edits.
+        replayed = apply_commands(self.base, self.commands)
+        staged = SceneIR.parse(self.staged.to_dict())
+        if replayed.to_dict() != staged.to_dict():
+            raise CommandError('PRECONDITION_FAILED',
+                               'Staged scene differs from validated command replay')
+        return replayed
 
     def diff(self) -> list[dict[str, Any]]:
         return structural_diff(self.base, self.staged)

@@ -13,7 +13,7 @@ The P2 domain implementation adds a typed, bounded command interpreter, an isola
 - `node.tag.add` / `node.tag.remove`
 - `property.set` (direct schema-backed `properties.<field>` only)
 
-Unsupported operations (including `signal.connect`, `asset.assign`, scripts, cross-scene moves) explicitly return `UNSUPPORTED_CAPABILITY`. No automatic Python imports occur during staging. Individual commands optionally accept preconditions including `scene_revision` and `old_value`.
+Unsupported operations (including `signal.connect`, `asset.assign`, scripts, cross-scene moves) explicitly return `UNSUPPORTED_CAPABILITY`. No automatic Python imports occur during staging. Individual commands optionally accept preconditions including `scene_revision` and `old_value`. At commit time, the ChangeSet replays its original command log and rejects differences from the staged scene, preventing a Python caller from silently injecting otherwise schema-valid changes to `script_ref` or similar non-whitelisted fields.
 
 ### API example
 
@@ -69,7 +69,7 @@ python -m pytest -q
 python -m compileall -q pyscene examples
 ```
 
-`tests/test_changesets.py` covers all-or-nothing batches, explicit unsupported operations, validation, 100 generated edit sequences, CAS, idempotency, disk tampering, rollback, failed permission checks, journal recovery and lock contention and a real child-process kill after scene replacement. Existing P0/P1 tests continue unchanged.
+`tests/test_changesets.py` covers all-or-nothing batches, explicit unsupported operations, validation, 100 generated edit sequences, CAS, idempotency, disk tampering, rollback, failed permission checks, journal recovery and lock contention and a real child-process kill after scene replacement, and mutation attempts against staged scene/command log. Existing P0/P1 tests continue unchanged.
 
 ### Gate G2 status
 
