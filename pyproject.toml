@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyscene-engine-mvp"
+version = "0.2.0a1"
+description = "Agent-native Python 2D game engine with versioned SceneIR"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pygame-ce>=2.5.6,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+pyscene = "pyscene.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pyscene*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

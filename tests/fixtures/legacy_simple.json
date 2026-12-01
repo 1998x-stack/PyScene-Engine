@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "root": {
+    "type": "Node2D",
+    "name": "Level",
+    "groups": ["world"],
+    "children": [
+      {"type":"ColorRect2D","name":"Player","x":30,"y":40,"width":20,"height":20,"color":[30,100,220]},
+      {"type":"ColorRect2D","name":"Gem","x":90,"y":40,"width":10,"height":10,"color":[240,190,30]}
+    ]
+  }
+}
